@@ -3,27 +3,34 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 using System;
+using System.Reflection;
 
 namespace EffectPerformanceAnalysis
 {
     [CustomEditor(typeof(Transform))]
     public class TransformEditor : Editor
     {
-        private Transform m_Transform;
+        private Editor m_BaseEditor;
 
         private Vector2 m_ScrollView = Vector2.zero;
         private static IGUI m_GUI = new MetricsUI();
       
         private void OnEnable()
         {
-            m_Transform = target as Transform;
+            var editorType = Assembly.GetAssembly(typeof(Editor)).GetType("UnityEditor.TransformInspector", true);
+            m_BaseEditor = CreateEditor(target, editorType);
 
-            m_GUI.Init(m_Transform.gameObject);
+            m_GUI.Init((target as Transform).gameObject);
+        }
+
+        private void OnDisable()
+        {
+            m_GUI.Init(null);
         }
 
         public override void OnInspectorGUI()
         {
-            base.OnInspectorGUI();
+            m_BaseEditor.OnInspectorGUI();
 
             try
             {

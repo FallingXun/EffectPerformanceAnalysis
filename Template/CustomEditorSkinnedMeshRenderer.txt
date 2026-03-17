@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
+using System.Reflection;
+using System;
 
 namespace EffectPerformanceAnalysis
 {
@@ -9,51 +11,53 @@ namespace EffectPerformanceAnalysis
     [CustomEditor(typeof(SkinnedMeshRenderer))]
     public class SkinnedMeshRendererEditor : Editor
     {
-        private SkinnedMeshRenderer m_SkinnedMeshRenderer;
-        private string[] m_LayerNames;
+        private Editor m_BaseEditor;
+
+        private MethodInfo m_RenderSortingLayerFieldsMethodInfo;
+
+        private GUIContent m_SettingsContent;
+
+        private SerializedProperty m_SortingLayerID;
+
+        private SerializedProperty m_SortingOrder;
+
+        private bool m_ShowOtherSettings = true;
+
 
         private void OnEnable()
         {
-            m_SkinnedMeshRenderer = target as SkinnedMeshRenderer;
+            var sortingLayerEditorUtilityType = Assembly.GetAssembly(typeof(Editor)).GetType("UnityEditor.SortingLayerEditorUtility", true);
+
+            m_RenderSortingLayerFieldsMethodInfo = sortingLayerEditorUtilityType.GetMethod("RenderSortingLayerFields", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(SerializedProperty), typeof(SerializedProperty) }, null);
+
+            var editorType = Assembly.GetAssembly(typeof(Editor)).GetType("UnityEditor.SkinnedMeshRendererEditor", true);
+
+            m_BaseEditor = CreateEditor(target, editorType);
+            m_SettingsContent = EditorGUIUtility.TrTextContent("Layer Settings");
+            m_SortingLayerID = serializedObject.FindProperty("m_SortingLayerID");
+            m_SortingOrder = serializedObject.FindProperty("m_SortingOrder");
         }
 
         public override void OnInspectorGUI()
         {
-            base.OnInspectorGUI();
+            m_BaseEditor.OnInspectorGUI();
 
-            if (m_LayerNames == null || m_LayerNames.Length != SortingLayer.layers.Length)
+            serializedObject.Update();
+
+            m_ShowOtherSettings = EditorGUILayout.BeginFoldoutHeaderGroup(m_ShowOtherSettings, m_SettingsContent);
+
+            if (m_ShowOtherSettings)
             {
-                m_LayerNames = new string[SortingLayer.layers.Length];
-            }
-            for (int i = 0; i < m_LayerNames.Length; i++)
-            {
-                m_LayerNames[i] = SortingLayer.layers[i].name;
+                EditorGUI.indentLevel++;
+
+                m_RenderSortingLayerFieldsMethodInfo.Invoke(null, new object[] { m_SortingOrder, m_SortingLayerID });
+
+                EditorGUI.indentLevel--;
             }
 
-            var layerValue = SortingLayer.GetLayerValueFromID(m_SkinnedMeshRenderer.sortingLayerID);
-            layerValue = EditorGUILayout.Popup("Sorting Layer", layerValue, m_LayerNames);
+            EditorGUILayout.EndFoldoutHeaderGroup();
 
-            SortingLayer layer = SortingLayer.layers[layerValue];
-            m_SkinnedMeshRenderer.sortingLayerName = layer.name;
-            m_SkinnedMeshRenderer.sortingLayerID = layer.id;
-            m_SkinnedMeshRenderer.sortingOrder = EditorGUILayout.IntField("Order In Layer", m_SkinnedMeshRenderer.sortingOrder);
-
-            foreach (var t in targets)
-            {
-                if (t == target)
-                {
-                    continue;
-                }
-                var skinnedMeshRenderer = t as SkinnedMeshRenderer;
-                if (skinnedMeshRenderer != null)
-                {
-                    {
-                        skinnedMeshRenderer.sortingLayerName = m_SkinnedMeshRenderer.sortingLayerName;
-                        skinnedMeshRenderer.sortingLayerID = m_SkinnedMeshRenderer.sortingLayerID;
-                        skinnedMeshRenderer.sortingOrder = m_SkinnedMeshRenderer.sortingOrder;
-                    }
-                }
-            }
+            serializedObject.ApplyModifiedProperties();
         }
     }
 }
