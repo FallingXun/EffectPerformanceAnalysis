@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/FallingXun/EffectPerformanceAnalysis/compare/v1.5.0...v1.6.0) (2026-03-17)
+
+
+### Features
+
+* 优化Inspector界面逻辑 ([0fd6a1d](https://github.com/FallingXun/EffectPerformanceAnalysis/commit/0fd6a1df4da29554591f42e3a1656952dc93dacf))
+
 ## [1.5.0](https://github.com/FallingXun/EffectPerformanceAnalysis/compare/v1.4.0...v1.5.0) (2025-12-25)
 
 
